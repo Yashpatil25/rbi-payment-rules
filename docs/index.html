@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Which of RBI's new payment rules can software check?</title>
+<meta name="description" content="RBI's 24 December 2026 payment directions sorted into rules software can check before a payment, rules it can check from records, and rules it can't check. With code and tests.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfd,#12161c);--ink:light-dark(#141a22,#edf1f5);--dim:light-dark(#566273,#a4b0bf);--line:light-dark(#d3dae2,#333d4a);--act:light-dark(#1f5fa8,#7fb4ee);--ok:light-dark(#0b6b3a,#6fd39b);--no:light-dark(#b3261e,#ff9a90)}
+*{box-sizing:border-box;min-width:0} body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:36px 16px 56px} h1{font-weight:800;font-size:clamp(30px,4.6vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;max-width:22ch;text-wrap:balance} h2{font-size:23px;line-height:1.25;margin:44px 0 8px} h3{font-size:18px;margin:28px 0 0}
+p,ul{max-width:68ch;margin:0 0 12px} li{margin-bottom:8px} a{color:inherit} .lead{font-size:19px} :focus-visible{outline:3px solid var(--act);outline-offset:2px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:18px 0;margin-top:16px} label{display:block;margin-bottom:12px} label span{display:block;font-weight:600;font-size:15px}
+input[type=number],select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--dim);border-radius:4px;padding:7px 9px;width:100%;max-width:260px} input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;vertical-align:-3px;accent-color:var(--act)}
+output{display:block} output strong{display:block;font-size:26px;font-weight:800;line-height:1.2;margin-bottom:8px} output ul{list-style:none;padding:0;margin:0;font-size:15px}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--no);font-weight:600}.skip,.unknown{color:var(--dim);font-weight:600}
+table{border-collapse:collapse;font-size:16px;width:100%;margin-top:10px} th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)} thead th{border-bottom:2px solid var(--ink);font-size:15px} tbody th{font-weight:600;white-space:nowrap;width:100px} td:last-child{width:38%;font-size:15px;color:var(--dim)} td code{font:14px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;display:block;margin-bottom:5px} details{margin-top:4px} summary{cursor:pointer;color:var(--act)}
+@media(max-width:640px){form{grid-template-columns:1fr} thead{display:none} tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)} tbody th,td,td:last-child{display:block;width:auto;border:0;padding:0 0 3px}}
+</style></head><body><main>
+<h1>Which of RBI's new payment rules can software check?</h1>
+<p class="lead">On 24 December, RBI put ten payment circulars into <a href="https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13808">one set of directions</a>. I read the original and turned the testable parts into code.</p>
+<p>That gave <b data-n="all">15</b> checks. Only <b data-n="before">7</b> can stop a payment before it goes through. The other <b data-n="records">8</b> work from records, mostly after the fact. Another <b data-n="open">26</b> duties can't be given a clear pass or fail.</p>
+<p>The fraud rules fall in the second group. They tell firms to report a fraud within seven days, so nothing in that section stops the payment itself. RBI has other directions on security checks and customer protection, which I haven't covered here.</p>
+
+<h2>Try a payment</h2>
+<form id="pay"><div>
+<label><span>Paid with</span><select name="instrument"><option value="offline">Offline card or wallet</option><option value="upi-lite">UPI Lite</option></select></label>
+<label><span>Amount, ₹</span><input name="amount" type="number" min="0" step="any" value="450" inputmode="decimal"></label>
+<label><span>Already spent since the last top-up, ₹</span><input name="used" type="number" min="0" step="any" value="1700" inputmode="decimal"></label>
+<label><input name="consent" type="checkbox" checked>Customer agreed to offline payments</label>
+<label><input name="faceToFace" type="checkbox" checked>Paid face to face</label></div>
+<output id="answer" for="pay"></output></form>
+
+<h2>The checks</h2>
+<p>Each paragraph number is from RBI's text, and the wording is my summary. A missing fact never counts as a pass.</p>
+<h3>Before the payment goes through</h3><table id="before"></table>
+<h3>From records</h3><table id="records"></table>
+<p style="margin-top:12px">The two device reporting rules aren't live yet. Paragraph 5.6(c) says RBI will announce when that reporting starts.</p>
+
+<h2>Where I had to pick a reading</h2>
+<ul>
+<li><b>Does UPI Lite have to be face to face?</b> Paragraph 6.1(b) says offline payments do. A footnote says UPI Lite is offline only in that it skips the extra security check and real-time alerts. I read that as no, so the check skips UPI Lite.</li>
+<li><b>When does the seven-day fraud clock start?</b> The text gives two dates, the customer's report and the firm's own detection. I start from the earlier one and count the next day as day one.</li>
+<li><b>Which QR codes are "new"?</b> I count from 22 October 2020, when <a href="https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11987">the original ban</a> began. That circular also told operators to move their old codes to a shared one by March 2022. The new directions don't repeat that line, so I don't check it.</li>
+<li><b>What counts as verified again?</b> For an idle operator, I only accept a check done after the three months were up.</li>
+<li><b>What is a valid location?</b> RBI asks for coordinates. I also check that they fall roughly within India, which catches swapped or empty values.</li></ul>
+
+<h2>What software can't check</h2>
+<h3>The wording is too open</h3><table id="vague"></table>
+<h3>It needs a person, a contract or another rulebook</h3><table id="judgement"></table>
+<p style="margin-top:12px">The remaining <span id="nd"></span> give permission, set out background or describe RBI's own work, so there is nothing for a firm to break.</p>
+
+<p>How I sorted the rules is my own judgement, and I'm not a lawyer. I haven't read the two appendices with the reporting templates. This isn't legal advice.</p>
+<p>Built 30 December 2026. By <a href="https://yashpatil25.github.io/Portfolio/">Yash Patil</a>. <a href="https://github.com/Yashpatil25/rbi-payment-rules">Code and tests</a>.</p>
+</main>
+<script type="module">
+import { JUDGEMENT, NO_DUTY, RULES, VAGUE, decide, test } from "./rules.mjs";
+const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const show = (f) => esc(Object.entries(f).map(([k, v]) => `${k}: ${v === null ? "none" : v === true ? "yes" : v === false ? "no" : v}`).join(", "));
+const WORD = { pass: "Pass", fail: "Fail", skip: "Doesn't apply", unknown: "Can't tell" };
+const list = (r) => ["pass", "fail"].flatMap((w) => r[w].map((f) => { const got = test(r, f).result; return `<code><span class="${got}">${WORD[got]}</span> ${show(f)}</code>`; })).join("");
+for (const when of ["before", "records"]) $(when).innerHTML = "<thead><tr><th>Paragraph</th><th>Rule</th><th>Test cases</th></tr></thead><tbody>" +
+  RULES.filter((r) => r.when === when).map((r) => `<tr><th scope="row">${r.para}</th><td>${esc(r.rule)}</td><td><details><summary>${r.pass.length + r.fail.length} cases</summary>${list(r)}</details></td></tr>`).join("") + "</tbody>";
+for (const [id, rows] of [["vague", VAGUE], ["judgement", JUDGEMENT]]) $(id).innerHTML = "<thead><tr><th>Paragraph</th><th>Duty</th><th>Why not</th></tr></thead><tbody>" +
+  rows.map((r) => `<tr><th scope="row">${r[0]}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("") + "</tbody>";
+$("nd").textContent = `${NO_DUTY.length} provisions`;
+const form = $("pay"), HEAD = { ALLOW: "Allow", BLOCK: "Block", REVIEW: "Hold: a fact is missing" };
+function update() {
+  const e = form.elements, f = { instrument: e.instrument.value, amount: e.amount.valueAsNumber, used: e.used.valueAsNumber, consent: e.consent.checked, faceToFace: e.faceToFace.checked };
+  const d = decide(f, ["face-to-face", "consent", "each-payment", "total"]);
+  $("answer").innerHTML = `<strong class="${{ ALLOW: "pass", BLOCK: "fail", REVIEW: "unknown" }[d.decision]}">${HEAD[d.decision]}</strong><ul>` +
+    d.results.map((r) => `<li><span class="${r.result}">${WORD[r.result]}</span> ${r.rule.para}: ${esc(r.rule.rule)}</li>`).join("") + "</ul>";
+}
+form.addEventListener("input", update); form.addEventListener("submit", (e) => e.preventDefault()); update();
+</script></body></html>
